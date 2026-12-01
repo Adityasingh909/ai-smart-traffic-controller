@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import socket
 import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -315,10 +316,26 @@ class TrafficRequestHandler(BaseHTTPRequestHandler):
         self.send_error(HTTPStatus.NOT_FOUND, "Not found")
 
 
+class DualStackHTTPServer(ThreadingHTTPServer):
+    """ThreadingHTTPServer that listens on both IPv4 and IPv6 when binding all interfaces."""
+
+    address_family = socket.AF_INET6
+
+    def server_bind(self) -> None:
+        self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+        super().server_bind()
+
+
 def run_server(host: str = "127.0.0.1", port: int = 8765) -> None:
-    server = ThreadingHTTPServer((host, port), TrafficRequestHandler)
-    print(f"AI-Based Smart Traffic Controller Dashboard running at http://{host}:{port}")
-    print("Press Ctrl+C to stop.")
+    if host in ("0.0.0.0", "::"):
+        try:
+            server: ThreadingHTTPServer = DualStackHTTPServer(("::", port), TrafficRequestHandler)
+        except OSError:
+            server = ThreadingHTTPServer(("0.0.0.0", port), TrafficRequestHandler)
+    else:
+        server = ThreadingHTTPServer((host, port), TrafficRequestHandler)
+    print(f"AI-Based Smart Traffic Controller Dashboard running at http://{host}:{port}", flush=True)
+    print("Press Ctrl+C to stop.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
