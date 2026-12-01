@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from typing import Dict
 
 from traffic_agent import (
@@ -84,8 +85,10 @@ def main() -> None:
     parser.add_argument("--benchmark", action="store_true", help="Run Fixed vs AI simulation benchmarks")
     parser.add_argument("--scenario", default="asymmetric_rush", help="Benchmark scenario key")
     parser.add_argument("--ticks", type=int, default=180, help="Simulation duration in seconds")
-    parser.add_argument("--host", default="127.0.0.1", help="Web dashboard host")
-    parser.add_argument("--port", type=int, default=8765, help="Web dashboard port")
+    default_port = int(os.environ.get("PORT", "8765"))
+    default_host = "0.0.0.0" if "PORT" in os.environ else "127.0.0.1"
+    parser.add_argument("--host", default=default_host, help="Web dashboard host")
+    parser.add_argument("--port", type=int, default=default_port, help="Web dashboard port")
     args = parser.parse_args()
 
     if args.cli:

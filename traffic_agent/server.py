@@ -217,6 +217,10 @@ class TrafficRequestHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
 
+        if path == "/health":
+            self._send_json({"status": "ok", "service": "ai-smart-traffic-controller"})
+            return
+
         if path == "/" or path == "/index.html":
             index_file = STATIC_DIR / "index.html"
             if not index_file.exists():
